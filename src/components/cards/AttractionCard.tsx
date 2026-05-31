@@ -3,6 +3,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { formatCurrency } from '@/services/costService';
+import { useTripStore } from '@/store/tripStore';
 import type { Attraction } from '@/types';
 
 interface AttractionCardProps {
@@ -22,7 +23,34 @@ const CATEGORY_LABEL: Record<Attraction['category'], string> = {
   art: 'Art',
 };
 
+// Google's weekdayDescriptions: index 0 = Monday … 6 = Sunday.
+// JS Date.getDay():             0 = Sunday … 6 = Saturday.
+// Conversion: googleIndex = (jsDay + 6) % 7
+function tripGoogleDayIndices(startDate?: string, endDate?: string): Set<number> | null {
+  if (!startDate || !endDate) return null;
+  const start = new Date(startDate);
+  const end = new Date(endDate);
+  const indices = new Set<number>();
+  const cur = new Date(start);
+  while (cur <= end) {
+    indices.add((cur.getDay() + 6) % 7);
+    if (indices.size === 7) break; // all days covered
+    cur.setDate(cur.getDate() + 1);
+  }
+  return indices;
+}
+
 export default function AttractionCard({ attraction, selected, onToggle }: AttractionCardProps) {
+  const searchParams = useTripStore((s) => s.searchParams);
+
+  const dayIndices = tripGoogleDayIndices(searchParams?.startDate, searchParams?.endDate);
+
+  const hoursToShow = attraction.openingHours.length === 0
+    ? ['Check website for hours']
+    : dayIndices
+      ? attraction.openingHours.filter((_, i) => dayIndices.has(i))
+      : attraction.openingHours;
+
   return (
     <Card
       className={cn(
@@ -67,10 +95,13 @@ export default function AttractionCard({ attraction, selected, onToggle }: Attra
 
         <p className="line-clamp-2 text-xs text-muted-foreground">{attraction.description}</p>
 
-        <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
-          <span className="flex items-center gap-1">
-            <Clock className="h-3 w-3" /> {attraction.openingHours}
+        <div className="flex flex-col gap-0.5 text-xs text-muted-foreground">
+          <span className="flex items-center gap-1 font-medium text-foreground">
+            <Clock className="h-3 w-3 shrink-0" /> Opening hours during your trip
           </span>
+          {hoursToShow.map((h) => (
+            <span key={h} className="pl-4">{h}</span>
+          ))}
         </div>
       </CardContent>
 

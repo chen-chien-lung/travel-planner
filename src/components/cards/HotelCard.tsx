@@ -54,11 +54,10 @@ export default function HotelCard({ hotel, selected, onSelect }: HotelCardProps)
           </div>
         </div>
 
-        <StarRating rating={hotel.starRating} />
-
-        <div className="flex items-center gap-1 text-xs text-muted-foreground">
-          <span className="font-medium text-foreground">{hotel.guestRating.toFixed(1)}</span>
-          <span>({hotel.reviewCount.toLocaleString()} reviews)</span>
+        <div className="flex items-center gap-1.5">
+          <StarRating rating={hotel.guestRating} />
+          <span className="text-xs font-semibold text-foreground">{hotel.guestRating.toFixed(1)}</span>
+          <span className="text-xs text-muted-foreground">({hotel.reviewCount.toLocaleString()})</span>
         </div>
 
         <p className="line-clamp-2 text-xs text-muted-foreground">{hotel.description}</p>

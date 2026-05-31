@@ -13,7 +13,7 @@ export interface Attraction {
   name: string;
   category: AttractionCategory;
   description: string;
-  openingHours: string;
+  openingHours: string[];
   ticketPrice: number;
   suggestedDuration: string;
   image: string;

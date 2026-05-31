@@ -1,11 +1,7 @@
-import { MapPin, TrendingUp, Star } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Star } from 'lucide-react';
 import SearchForm from '@/components/forms/SearchForm';
-import { destinations } from '@/data';
 
 export default function HomePage() {
-  const navigate = useNavigate();
-
   return (
     <div className="-mt-8 -mx-4 sm:-mx-6">
       {/* Hero */}
@@ -39,53 +35,6 @@ export default function HomePage() {
           <SearchForm />
         </div>
       </div>
-
-      {/* Popular destinations */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
-        <div className="mb-6 flex items-center gap-2">
-          <TrendingUp className="h-5 w-5 text-primary" />
-          <h2 className="text-2xl font-bold">Popular Destinations</h2>
-        </div>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-          {destinations.map((dest) => (
-            <button
-              key={dest.city}
-              type="button"
-              onClick={() => navigate('/hotels')}
-              className="group flex flex-col items-center gap-2 rounded-xl border bg-card p-4 text-center transition-all hover:border-primary/50 hover:shadow-md"
-            >
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 transition-colors group-hover:bg-primary/20">
-                <MapPin className="h-5 w-5 text-primary" />
-              </div>
-              <div>
-                <p className="text-sm font-semibold">{dest.city}</p>
-                <p className="text-xs text-muted-foreground">{dest.country}</p>
-              </div>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      {/* Feature highlights */}
-      <section className="border-t bg-muted/30 px-4 py-16 sm:px-6">
-        <div className="mx-auto max-w-7xl">
-          <h2 className="mb-8 text-center text-2xl font-bold">Everything You Need</h2>
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              { icon: '🏨', title: 'Hotel Comparison', desc: 'Filter by price, stars, type & amenities' },
-              { icon: '🗺️', title: 'Top Attractions', desc: 'Curated picks with ratings & hours' },
-              { icon: '📅', title: 'Smart Itinerary', desc: 'Day-by-day schedule built for you' },
-              { icon: '💰', title: 'Cost Estimator', desc: 'Real-time budget breakdown' },
-            ].map((feat) => (
-              <div key={feat.title} className="rounded-xl border bg-card p-5">
-                <div className="mb-3 text-3xl">{feat.icon}</div>
-                <h3 className="mb-1 font-semibold">{feat.title}</h3>
-                <p className="text-sm text-muted-foreground">{feat.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
     </div>
   );
 }

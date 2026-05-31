@@ -13,7 +13,6 @@ interface PlaceResult {
   rating?: number;
   userRatingCount?: number;
   priceLevel?: string;
-  photos?: PlacePhoto[];
   formattedAddress?: string;
   types?: string[];
   editorialSummary?: { text: string };
@@ -24,8 +23,30 @@ interface PlacesResponse {
   places?: PlaceResult[];
 }
 
-function photoUrl(photo: PlacePhoto): string {
-  return `https://places.googleapis.com/v1/${photo.name}/media?maxWidthPx=800&key=${API_KEY}`;
+// Fetch photo URL via Place Details using query params (avoids CORS preflight on GET).
+async function fetchPlacePhotoUrl(placeId: string): Promise<string> {
+  try {
+    const res = await fetch(
+      `https://places.googleapis.com/v1/places/${placeId}?key=${API_KEY}&fields=photos.name`
+    );
+    if (!res.ok) {
+      console.error('[photo] Place Details failed', res.status, await res.text());
+      return '';
+    }
+    const data = await res.json() as { photos?: PlacePhoto[] };
+    console.log('[photo] Place Details response:', data);
+    const photoName = data.photos?.[0]?.name;
+    if (!photoName) {
+      console.warn('[photo] no photos for place', placeId);
+      return '';
+    }
+    const url = `https://places.googleapis.com/v1/${photoName}/media?maxWidthPx=800&key=${API_KEY}`;
+    console.log('[photo] constructed URL:', url);
+    return url;
+  } catch (e) {
+    console.error('[photo] fetch error:', e);
+    return '';
+  }
 }
 
 function priceLevelToNightRate(level?: string): number {
@@ -48,14 +69,14 @@ function priceLevelToStars(level?: string): 1 | 2 | 3 | 4 | 5 {
   }
 }
 
-function priceLevelToHotelType(level?: string): HotelType {
-  switch (level) {
-    case 'PRICE_LEVEL_INEXPENSIVE': return 'budget';
-    case 'PRICE_LEVEL_MODERATE': return 'boutique';
-    case 'PRICE_LEVEL_EXPENSIVE': return 'resort';
-    case 'PRICE_LEVEL_VERY_EXPENSIVE': return 'luxury';
-    default: return 'boutique';
-  }
+function typesToHotelType(types?: string[]): HotelType {
+  if (!types) return 'boutique';
+  if (types.some((t) => ['resort_hotel', 'resort', 'spa_hotel'].includes(t))) return 'resort';
+  if (types.some((t) => ['motel', 'hostel', 'budget_japanese_inn', 'campground'].includes(t))) return 'budget';
+  if (types.some((t) => ['extended_stay_hotel', 'apartment_hotel', 'business_hotel'].includes(t))) return 'business';
+  if (types.some((t) => ['bed_and_breakfast', 'inn', 'japanese_inn', 'guest_house', 'farmstay'].includes(t))) return 'boutique';
+  if (types.some((t) => t === 'luxury_hotel')) return 'luxury';
+  return 'boutique';
 }
 
 function priceLevelToAmenities(level?: string): string[] {
@@ -78,19 +99,8 @@ function priceLevelToTicket(level?: string): number {
   }
 }
 
-function typesToCategory(types?: string[]): AttractionCategory {
-  if (!types) return 'landmark';
-  if (types.some((t) => t === 'museum' || t === 'art_gallery')) return 'museum';
-  if (types.some((t) => t === 'park' || t === 'national_park' || t === 'botanical_garden')) return 'park';
-  if (types.some((t) => t === 'shopping_mall' || t === 'store' || t === 'market')) return 'shopping';
-  if (types.some((t) => t === 'restaurant' || t === 'food' || t === 'cafe' || t === 'bakery')) return 'food';
-  if (types.some((t) => t === 'amusement_park' || t === 'movie_theater' || t === 'night_club')) return 'entertainment';
-  if (types.some((t) => t === 'campground' || t === 'hiking_area' || t === 'beach')) return 'nature';
-  if (types.some((t) => t === 'art_gallery' || t === 'cultural_center')) return 'art';
-  return 'landmark';
-}
 
-async function textSearch(query: string, fieldMask: string): Promise<PlaceResult[]> {
+async function textSearch(query: string, fieldMask: string, maxResultCount = 20): Promise<PlaceResult[]> {
   if (!API_KEY || API_KEY === 'your_api_key_here') {
     throw new Error('Google Maps API key is not configured. Add VITE_GOOGLE_MAPS_API_KEY to your .env file.');
   }
@@ -101,7 +111,7 @@ async function textSearch(query: string, fieldMask: string): Promise<PlaceResult
       'X-Goog-Api-Key': API_KEY,
       'X-Goog-FieldMask': fieldMask,
     },
-    body: JSON.stringify({ textQuery: query, languageCode: 'en', maxResultCount: 20 }),
+    body: JSON.stringify({ textQuery: query, languageCode: 'en', maxResultCount }),
   });
   if (!res.ok) {
     const body = await res.text();
@@ -111,45 +121,85 @@ async function textSearch(query: string, fieldMask: string): Promise<PlaceResult
   return data.places ?? [];
 }
 
+// Photos excluded — fetched separately via Place Details.
 const HOTEL_FIELDS =
-  'places.id,places.displayName,places.rating,places.userRatingCount,places.priceLevel,places.photos,places.formattedAddress,places.editorialSummary,places.types';
+  'places.id,places.displayName,places.rating,places.userRatingCount,places.priceLevel,' +
+  'places.formattedAddress,places.editorialSummary,places.types';
 
 const ATTRACTION_FIELDS =
-  'places.id,places.displayName,places.rating,places.userRatingCount,places.priceLevel,places.photos,places.formattedAddress,places.editorialSummary,places.types,places.regularOpeningHours';
+  'places.id,places.displayName,places.rating,places.userRatingCount,places.priceLevel,' +
+  'places.formattedAddress,places.editorialSummary,places.types,places.regularOpeningHours';
 
 export async function searchHotels(destination: string): Promise<Hotel[]> {
   const places = await textSearch(`hotels in ${destination}`, HOTEL_FIELDS);
-  return places.map((p): Hotel => ({
+
+  // Fetch each place's first photo URL via Place Details (Text Search doesn't return photos).
+  const imageUrls = await Promise.all(places.map((p) => fetchPlacePhotoUrl(p.id)));
+
+  return places.map((p, i): Hotel => ({
     id: p.id,
     name: p.displayName.text,
     starRating: priceLevelToStars(p.priceLevel),
     pricePerNight: priceLevelToNightRate(p.priceLevel),
-    hotelType: priceLevelToHotelType(p.priceLevel),
+    hotelType: typesToHotelType(p.types),
     hasParking: p.priceLevel === 'PRICE_LEVEL_EXPENSIVE' || p.priceLevel === 'PRICE_LEVEL_VERY_EXPENSIVE',
     breakfastIncluded: p.priceLevel === 'PRICE_LEVEL_VERY_EXPENSIVE',
     familyFriendly: p.priceLevel === 'PRICE_LEVEL_INEXPENSIVE' || p.priceLevel === 'PRICE_LEVEL_MODERATE',
     guestRating: p.rating ?? 4.0,
     reviewCount: p.userRatingCount ?? 0,
-    image: p.photos?.[0] ? photoUrl(p.photos[0]) : '',
+    image: imageUrls[i],
     address: p.formattedAddress ?? '',
     description: p.editorialSummary?.text ?? '',
     amenities: priceLevelToAmenities(p.priceLevel),
   }));
 }
 
+const CATEGORY_SEARCHES: { query: string; category: AttractionCategory }[] = [
+  { query: 'museums',                              category: 'museum'        },
+  { query: 'parks and gardens',                   category: 'park'          },
+  { query: 'famous landmarks and monuments',      category: 'landmark'      },
+  { query: 'shopping malls and markets',          category: 'shopping'      },
+  { query: 'popular restaurants and food markets', category: 'food'         },
+  { query: 'entertainment and amusement venues',  category: 'entertainment' },
+  { query: 'nature reserves beaches and hiking',  category: 'nature'        },
+  { query: 'art galleries and cultural centers',  category: 'art'           },
+];
+
 export async function searchAttractions(destination: string): Promise<Attraction[]> {
-  const places = await textSearch(`tourist attractions in ${destination}`, ATTRACTION_FIELDS);
-  return places.map((p): Attraction => ({
-    id: p.id,
-    name: p.displayName.text,
-    category: typesToCategory(p.types),
-    description: p.editorialSummary?.text ?? '',
-    openingHours: p.regularOpeningHours?.weekdayDescriptions?.[0] ?? 'Check website for hours',
-    ticketPrice: priceLevelToTicket(p.priceLevel),
-    suggestedDuration: '2–3 hours',
-    image: p.photos?.[0] ? photoUrl(p.photos[0]) : '',
-    address: p.formattedAddress ?? '',
-    rating: p.rating ?? 4.0,
-    reviewCount: p.userRatingCount ?? 0,
-  }));
+  // Run all category searches in parallel; silently skip any that fail.
+  const buckets = await Promise.all(
+    CATEGORY_SEARCHES.map(({ query, category }) =>
+      textSearch(`${query} in ${destination}`, ATTRACTION_FIELDS, 8)
+        .then((places) => places.map((p) => ({ place: p, category })))
+        .catch(() => [] as { place: PlaceResult; category: AttractionCategory }[])
+    )
+  );
+
+  // Flatten and deduplicate by place ID.
+  const seen = new Set<string>();
+  const unique = buckets.flat().filter(({ place }) => {
+    if (seen.has(place.id)) return false;
+    seen.add(place.id);
+    return true;
+  });
+
+  // Fetch photos for all unique places in parallel.
+  const imageUrls = await Promise.all(unique.map(({ place }) => fetchPlacePhotoUrl(place.id)));
+
+  return unique
+    .map(({ place, category }, i): Attraction => ({
+      id: place.id,
+      name: place.displayName.text,
+      category,
+      description: place.editorialSummary?.text ?? '',
+      openingHours: place.regularOpeningHours?.weekdayDescriptions ?? [],
+      ticketPrice: priceLevelToTicket(place.priceLevel),
+      suggestedDuration: '2–3 hours',
+      image: imageUrls[i],
+      address: place.formattedAddress ?? '',
+      rating: place.rating ?? 4.0,
+      reviewCount: place.userRatingCount ?? 0,
+    }))
+    // Sort: most-reviewed first, then highest-rated as tiebreaker.
+    .sort((a, b) => b.reviewCount - a.reviewCount || b.rating - a.rating);
 }
