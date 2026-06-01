@@ -6,7 +6,6 @@ interface TripState {
   searchParams: TripSearch | null;
   selectedHotelId: string | null;
   selectedAttractionIds: string[];
-  selectedItineraryId: string | null;
   selectedParkingId: string | null;
   costEstimate: CostEstimate | null;
   savedTrips: SavedTrip[];
@@ -14,7 +13,6 @@ interface TripState {
   setSearch: (params: TripSearch) => void;
   setHotel: (hotelId: string | null) => void;
   toggleAttraction: (attractionId: string) => void;
-  setItinerary: (itineraryId: string | null) => void;
   setParking: (parkingId: string | null) => void;
   setCostEstimate: (estimate: CostEstimate) => void;
   saveTrip: (trip: SavedTrip) => void;
@@ -27,7 +25,6 @@ const defaultState = {
   searchParams: null,
   selectedHotelId: null,
   selectedAttractionIds: [],
-  selectedItineraryId: null,
   selectedParkingId: null,
   costEstimate: null,
 };
@@ -43,7 +40,6 @@ export const useTripStore = create<TripState>()(
           searchParams: params,
           selectedHotelId: null,
           selectedAttractionIds: [],
-          selectedItineraryId: null,
           selectedParkingId: null,
           costEstimate: null,
         }),
@@ -59,8 +55,6 @@ export const useTripStore = create<TripState>()(
               : [...state.selectedAttractionIds, attractionId],
           };
         }),
-
-      setItinerary: (itineraryId) => set({ selectedItineraryId: itineraryId }),
 
       setParking: (parkingId) => set({ selectedParkingId: parkingId }),
 
@@ -81,7 +75,6 @@ export const useTripStore = create<TripState>()(
           searchParams: trip.search,
           selectedHotelId: trip.selectedHotelId,
           selectedAttractionIds: trip.selectedAttractionIds,
-          selectedItineraryId: trip.itineraryId,
           selectedParkingId: trip.selectedParkingId,
           costEstimate: trip.costEstimate,
         }),

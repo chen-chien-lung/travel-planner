@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useTripStore } from '@/store/tripStore';
 
-const STEPS = ['/hotels', '/attractions', '/itinerary', '/parking', '/summary'] as const;
+const STEPS = ['/hotels', '/attractions', '/parking', '/summary'] as const;
 
 export function useTripNavigation() {
   const navigate = useNavigate();

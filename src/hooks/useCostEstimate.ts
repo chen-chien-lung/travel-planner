@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { parkingLots } from '@/data/parking';
 import { useTripStore } from '@/store/tripStore';
 import { useCatalogStore } from '@/store/catalogStore';
 import { computeCostEstimate } from '@/services/costService';
@@ -13,6 +12,7 @@ export function useCostEstimate() {
   const storedEstimate = useTripStore((s) => s.costEstimate);
   const hotels = useCatalogStore((s) => s.hotels);
   const attractions = useCatalogStore((s) => s.attractions);
+  const parkingLots = useCatalogStore((s) => s.parkingLots);
 
   return useMemo(() => {
     if (!searchParams) return null;
@@ -28,5 +28,5 @@ export function useCostEstimate() {
     const parking = parkingLots.find((p) => p.id === selectedParkingId) ?? null;
 
     return computeCostEstimate(searchParams, hotel, selectedAttractions, parking);
-  }, [searchParams, selectedHotelId, selectedAttractionIds, selectedParkingId, hotels, attractions, storedEstimate]);
+  }, [searchParams, selectedHotelId, selectedAttractionIds, selectedParkingId, hotels, attractions, parkingLots, storedEstimate]);
 }

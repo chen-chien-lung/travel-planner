@@ -23,7 +23,6 @@ export interface SavedTrip {
   search: TripSearch;
   selectedHotelId: string | null;
   selectedAttractionIds: string[];
-  itineraryId: string | null;
   selectedParkingId: string | null;
   costEstimate: CostEstimate;
   createdAt: string;

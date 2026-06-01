@@ -5,7 +5,7 @@ export default function HomePage() {
   return (
     <div className="-mt-8 -mx-4 sm:-mx-6">
       {/* Hero */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-blue-950 via-blue-900 to-primary/80 px-4 py-28 sm:px-6">
+      <section className="relative overflow-hidden bg-gradient-to-br from-blue-950 via-blue-900 to-primary/80 px-4 pt-24 pb-20 sm:px-6">
         <div
           className="absolute inset-0 opacity-10"
           style={{
@@ -30,7 +30,7 @@ export default function HomePage() {
 
       {/* Floating search card */}
       <div className="px-4 sm:px-6">
-        <div className="mx-auto -mt-10 max-w-3xl rounded-2xl border bg-card p-6 shadow-xl">
+        <div className="mx-auto -mt-6 max-w-3xl rounded-2xl border bg-card p-6 shadow-xl">
           <h2 className="mb-4 text-base font-semibold">Where are you going?</h2>
           <SearchForm />
         </div>

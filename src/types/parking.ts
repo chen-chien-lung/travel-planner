@@ -3,10 +3,8 @@ export interface ParkingLot {
   name: string;
   address: string;
   dailyRate: number;
-  overnightSupported: boolean;
-  totalSpots: number;
-  availableSpots: number;
-  distanceFromCenter: string;
   coveredParking: boolean;
-  evCharging: boolean;
+  image: string;
+  rating: number;
+  reviewCount: number;
 }

@@ -1,4 +1,4 @@
-import type { Hotel, HotelType, Attraction, AttractionCategory } from '@/types';
+import type { Hotel, HotelType, Attraction, AttractionCategory, ParkingLot } from '@/types';
 
 const API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string;
 const PLACES_URL = 'https://places.googleapis.com/v1/places:searchText';
@@ -86,6 +86,16 @@ function priceLevelToAmenities(level?: string): string[] {
     case 'PRICE_LEVEL_EXPENSIVE': return ['WiFi', 'Pool', 'Restaurant', 'Gym'];
     case 'PRICE_LEVEL_VERY_EXPENSIVE': return ['WiFi', 'Pool', 'Spa', 'Restaurant', 'Concierge', 'Gym'];
     default: return ['WiFi'];
+  }
+}
+
+function priceLevelToDailyParking(level?: string): number {
+  switch (level) {
+    case 'PRICE_LEVEL_INEXPENSIVE': return 8;
+    case 'PRICE_LEVEL_MODERATE': return 15;
+    case 'PRICE_LEVEL_EXPENSIVE': return 28;
+    case 'PRICE_LEVEL_VERY_EXPENSIVE': return 45;
+    default: return 15;
   }
 }
 
@@ -202,4 +212,23 @@ export async function searchAttractions(destination: string): Promise<Attraction
     }))
     // Sort: most-reviewed first, then highest-rated as tiebreaker.
     .sort((a, b) => b.reviewCount - a.reviewCount || b.rating - a.rating);
+}
+
+const PARKING_FIELDS =
+  'places.id,places.displayName,places.rating,places.userRatingCount,places.priceLevel,' +
+  'places.formattedAddress,places.types';
+
+export async function searchParking(destination: string): Promise<ParkingLot[]> {
+  const places = await textSearch(`parking lots and garages in ${destination}`, PARKING_FIELDS);
+  const imageUrls = await Promise.all(places.map((p) => fetchPlacePhotoUrl(p.id)));
+  return places.map((p, i): ParkingLot => ({
+    id: p.id,
+    name: p.displayName.text,
+    address: p.formattedAddress ?? '',
+    dailyRate: priceLevelToDailyParking(p.priceLevel),
+    coveredParking: p.types?.some((t) => ['parking_garage', 'underground_parking'].includes(t)) ?? false,
+    image: imageUrls[i],
+    rating: p.rating ?? 0,
+    reviewCount: p.userRatingCount ?? 0,
+  }));
 }

@@ -5,7 +5,6 @@ import { cn } from '@/lib/utils';
 const steps = [
   { label: 'Hotels', path: '/hotels' },
   { label: 'Attractions', path: '/attractions' },
-  { label: 'Itinerary', path: '/itinerary' },
   { label: 'Parking', path: '/parking' },
   { label: 'Summary', path: '/summary' },
 ];

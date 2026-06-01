@@ -1,14 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { ArrowLeft, BookmarkCheck, Hotel, MapPin, Calendar, Car, RotateCcw } from 'lucide-react';
+import { ArrowLeft, BookmarkCheck, Hotel, MapPin, Car, RotateCcw } from 'lucide-react';
 import CostSummary from '@/components/shared/CostSummary';
 import { hotels } from '@/data';
-import { parkingLots } from '@/data';
-import { itineraries } from '@/data';
 import { useTripStore } from '@/store/tripStore';
+import { useCatalogStore } from '@/store/catalogStore';
 import { useTripNavigation } from '@/hooks/useTripNavigation';
 import { useCostEstimate } from '@/hooks/useCostEstimate';
-import { getItineraryById } from '@/services/itineraryService';
 
 export default function TripSummaryPage() {
   const navigate = useNavigate();
@@ -18,7 +16,6 @@ export default function TripSummaryPage() {
   const searchParams = useTripStore((s) => s.searchParams);
   const selectedHotelId = useTripStore((s) => s.selectedHotelId);
   const selectedAttractionIds = useTripStore((s) => s.selectedAttractionIds);
-  const selectedItineraryId = useTripStore((s) => s.selectedItineraryId);
   const selectedParkingId = useTripStore((s) => s.selectedParkingId);
   const saveTrip = useTripStore((s) => s.saveTrip);
   const resetTrip = useTripStore((s) => s.resetTrip);
@@ -32,9 +29,9 @@ export default function TripSummaryPage() {
 
   if (!searchParams || !estimate) return null;
 
+  const catalogParking = useCatalogStore((s) => s.parkingLots);
   const selectedHotel = hotels.find((h) => h.id === selectedHotelId);
-  const selectedParking = parkingLots.find((p) => p.id === selectedParkingId);
-  const itinerary = selectedItineraryId ? getItineraryById(itineraries, selectedItineraryId) : null;
+  const selectedParking = catalogParking.find((p) => p.id === selectedParkingId);
 
   function handleSave() {
     if (!searchParams || !estimate) return;
@@ -43,7 +40,6 @@ export default function TripSummaryPage() {
       search: searchParams,
       selectedHotelId,
       selectedAttractionIds,
-      itineraryId: selectedItineraryId,
       selectedParkingId,
       costEstimate: estimate,
       createdAt: new Date().toISOString(),
@@ -119,31 +115,6 @@ export default function TripSummaryPage() {
               <button
                 type="button"
                 onClick={() => navigate('/attractions')}
-                className="shrink-0 text-xs text-primary hover:underline"
-              >
-                Edit
-              </button>
-            </div>
-
-            {/* Itinerary */}
-            <div className="flex items-start gap-3 p-4">
-              <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10">
-                <Calendar className="h-4 w-4 text-primary" />
-              </div>
-              <div className="flex-1">
-                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                  Itinerary
-                </p>
-                <p className="font-semibold">
-                  {itinerary ? itinerary.destination : 'Not selected'}
-                </p>
-                {itinerary && (
-                  <p className="text-xs text-muted-foreground">{itinerary.days.length} days</p>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={() => navigate('/itinerary')}
                 className="shrink-0 text-xs text-primary hover:underline"
               >
                 Edit
